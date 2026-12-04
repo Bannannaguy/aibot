@@ -1,0 +1,340 @@
+[
+  {
+    "id": "1796081892687",
+    "title": "kale",
+    "description": "",
+    "status": "planned",
+    "code": "import sys\nimport os\nimport time\n\ndef main():\n    print(\"Hello World!\")\n    print(\"This is your simple script.\")\n    if __name__ == \"__main__\":\n        main()\n\nif __name__ == \"__main__\":\n    main()",
+    "created": 1796081892.6878757,
+    "model": {
+      "name": "Kale Eyes",
+      "objects": [
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#e34a2b",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#ff69b4",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#ff69b4",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#e34a2b",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#ff69b4",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#e34a2b",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#ff69b4",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#e34a2b",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#ff69b4",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#e34a2b",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#ff69b4",
+          "size": [
+            0.4
+          ]
+        },
+        {
+          "type": "sphere",
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color": "#e34a2b",
+          "size": [
+            0.4
+          ]
+        }
+      ]
+    },
+    "brainstorm": [],
+    "activity": [
+      {
+        "kind": "code",
+        "request": "make it ask how are you",
+        "result": "Wrote 5 lines. Starts: def main():\n    print(\"Hello World!\")\n    print(\"This is your simple script.\")\nif __name__ == \"__main__\":\n    main()",
+        "time": 1796083696.270141
+      },
+      {
+        "kind": "run",
+        "request": "Run project code",
+        "result": "exit 0; stdout: Hello World!\nThis is your simple script.",
+        "time": 1796084924.2293599
+      },
+      {
+        "kind": "3d",
+        "request": "now add 2 cillanders like therer eyes and make them red",
+        "result": "Built 'Kale Eyes' with 12 parts",
+        "time": 1796085521.2816648
+      },
+      {
+        "kind": "code",
+        "request": "make a hello world script",
+        "result": "Wrote 12 lines (python). Starts: import sys\nimport os\nimport time\n\ndef main():\n    print(\"Hello World!\")\n    print(\"This is your simple script.\")\n    if",
+        "time": 1796157293.270663
+      }
+    ],
+    "language": "python",
+    "lastRun": {
+      "status": "success",
+      "stdout": "Hello World!\nThis is your simple script.\n",
+      "stderr": "",
+      "returncode": 0,
+      "time": 1796084924.2109897
+    },
+    "visionAssist": false
+  },
+  {
+    "id": "1796172430919",
+    "title": "kale chassis",
+    "description": "",
+    "status": "planned",
+    "code": "",
+    "created": 1796172430.919727,
+    "model": null,
+    "brainstorm": [
+      {
+        "who": "Tyler",
+        "text": "i think we can start desighning you a chassis",
+        "time": 1796172527.874905
+      },
+      {
+        "who": "Kael",
+        "text": "That’s a brilliant idea, Tyler! Let’s build something awesome – what kind of chassis are we thinking?",
+        "time": 1796172527.8749154
+      }
+    ],
+    "activity": [],
+    "language": "unknown",
+    "lastRun": null,
+    "visionAssist": false
+  }
+]
