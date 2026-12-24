@@ -1,12 +1,19 @@
-name: robo
+name: Kale
 description: ""
 ports: []
 bricks:
-- arduino:video_object_detection:
-    model: face-detection
-- arduino:web_ui: {}
-- arduino:audio_classification:
-    model: glass-breaking
+- arduino:web_ui
 - arduino:llm:
     model: llamacpp:gemma-3-1b-it-Q4_0
+- arduino:video_object_detection:
+    model: yolox-object-detection
+- arduino:vlm:
+    model: llamacpp:Qwen3.5-0.8B-Q4_0-multimodal
+- sunfounder:stt:
+    variables:
+      STT_LANGUAGE: en
+      STT_MICROPHONE: auto
+- arduino:decision_model:
+    model: llamacpp:vllm-d3-edge-Q8_0-multimodal
+- laulau:system_monitor
 icon: 😀

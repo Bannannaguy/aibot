@@ -4,137 +4,471 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kael - Voice Robot Companion</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="libs/arduino.js"></script>
+    <script src="libs/socket.io.min.js"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans h-screen flex flex-col overflow-hidden">
-    <!-- Header -->
-    <header class="bg-slate-900 border-b border-slate-800 p-4 flex justify-between items-center shadow-lg">
-        <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-500/50 flex items-center justify-center text-emerald-400 text-xl animate-pulse">
-                <i class="fa-solid fa-robot"></i>
-            </div>
-            <div>
-                <h1 class="font-bold text-lg tracking-wider text-emerald-400">KAEL <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">0.2.6.3.1-PRIME_beta Online</span></h1>
-                <p class="text-xs text-slate-400">Talking Companion • Half-Assembled Chassis & Exposed Wires</p>
-            </div>
-        </div>
-        <div class="flex items-center space-x-3">
-            <button onclick="toggleMemories()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-medium text-emerald-300 transition flex items-center space-x-2">
-                <i class="fa-solid fa-brain"></i>
-                <span>Memory Core</span>
-                <span id="mem-count" class="bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
-            </button>
-        </div>
-    </header>
-
-    <!-- Main Container -->
-    <div class="flex flex-1 overflow-hidden relative">
-        <!-- Chat Area -->
-        <div class="flex-1 flex flex-col justify-between p-4 max-w-4xl mx-auto w-full">
-            <!-- Messages Container -->
-            <div id="chat-messages" class="flex-1 overflow-y-auto space-y-4 pr-2 mb-4">
-                <div class="flex items-start space-x-3">
-                    <div class="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-sm shrink-0">
-                        <i class="fa-solid fa-robot"></i>
-                    </div>
-                    <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl rounded-tl-none max-w-[80%] text-sm text-slate-200 shadow-md">
-                        Kael tactical core online. Chassis scarred, but systems operational. Standing by, commander.
-                    </div>
+<body class="app-body">
+    <div class="app-shell">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-brand">
+                <div class="brand-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                </div>
+                <div class="brand-text">
+                    <div class="brand-name">KAEL</div>
+                    <div class="brand-sub">Talking Companion</div>
                 </div>
             </div>
 
-            <!-- Input Area -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2 flex items-center space-x-2 shadow-xl">
-                <input type="text" id="user-input" placeholder="Say something to KAEL..." class="flex-1 bg-transparent border-none outline-none px-3 text-sm text-slate-100 placeholder-slate-500" onkeydown="handleKeyPress(event)">
-                <button onclick="sendMessage()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2.5 rounded-xl font-semibold text-sm transition flex items-center space-x-2 shadow-lg shadow-emerald-500/20">
-                    <i class="fa-solid fa-paper-plane"></i>
-                    <span class="hidden sm:inline">Send</span>
+            <div class="header-controls">
+                <div class="model-chip">
+                    <span class="chip-dot" id="model-badge-dot"></span>
+                    <span id="model-badge-text">Loading…</span>
+                </div>
+                <div class="model-toggle">
+                    <button type="button" class="tgl-btn" id="model-btn-llm" onclick="setActiveModel('llm')">Text</button>
+                    <button type="button" class="tgl-btn" id="model-btn-vlm" onclick="setActiveModel('vlm')">Vision</button>
+                </div>
+                <button type="button" class="mem-btn" id="mem-btn" onclick="toggleMemories()" title="Memory Core">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path></svg>
+                    <span>Memory Core</span>
+                    <span class="mem-count" id="mem-count">0</span>
                 </button>
             </div>
+        </header>
+
+        <!-- Main -->
+        <main class="app-main">
+            <!-- Telemetry Sidebar (desktop) -->
+            <aside class="app-sidebar" id="telemetry-sidebar">
+                <div class="sidebar-section">
+                    <div class="section-head">
+                        <span class="section-title">CAMERA FEED</span>
+                        <span class="pill small" id="cam-status">Offline</span>
+                    </div>
+                    <div class="cam-card">
+                        <img id="cam-img" class="cam-img" src="" alt="Camera feed" />
+                        <div class="cam-empty" id="cam-empty">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            <div class="cam-empty-text">No feed</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="section-head">
+                        <span class="section-title">SYSTEM</span>
+                        <span class="pill small ok" id="sys-status">Online</span>
+                    </div>
+                    <div class="vitals">
+                        <div class="vital"><span class="vital-label">CPU</span><span class="vital-value" id="cpu-val">--%</span></div>
+                        <div class="vital"><span class="vital-label">MEM</span><span class="vital-value" id="mem-val">--%</span></div>
+                        <div class="vital"><span class="vital-label">LLM</span><span class="vital-value pill small ok" id="llm-status">Idle</span></div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="section-head">
+                        <span class="section-title">MIC LEVEL</span>
+                        <span class="pill small muted" id="mic-level-val">--</span>
+                    </div>
+                    <div class="audio-viz" id="audio-viz"></div>
+                </div>
+            </aside>
+
+            <!-- Chat area -->
+            <div class="app-chat">
+                <div id="chat-messages" class="msg-container">
+                    <div class="msg msg-kai">
+                        <div class="msg-bubble">Kael tactical core online. Chassis scarred, but systems operational. Standing by, commander.</div>
+                        <div class="msg-meta">System <span class="msg-dot"></span> VLM</div>
+                    </div>
+                </div>
+
+                <!-- Command dock -->
+                <div class="cmd-dock">
+                    <button type="button" class="mic-btn" id="mic-btn" onclick="toggleListening()" title="Listen">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                        <span class="mic-text" id="mic-text">Listen</span>
+                    </button>
+                    <span class="live-transcript" id="live-transcript">Click mic to speak</span>
+                    <textarea id="user-input" class="user-input" placeholder="Say something to KAEL..." onkeydown="handleKeyPress(event)"></textarea>
+                    <button type="button" class="send-btn" onclick="sendMessage()" title="Send">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 22 9 22 2"></polygon></svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Memory drawer -->
+    <div id="memory-backdrop" class="backdrop"></div>
+    <div id="memory-drawer" class="drawer">
+        <div class="drawer-head">
+            <div class="drawer-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path></svg>
+                <span>Memory Core</span>
+            </div>
+            <button type="button" class="icon-btn" onclick="toggleMemories()" title="Close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
         </div>
-
-        <!-- Memory Drawer -->
-        <div id="memory-drawer" class="absolute right-0 top-0 bottom-0 w-80 bg-slate-900 border-l border-slate-800 p-4 flex flex-col transform translate-x-full transition-transform duration-300 z-50 shadow-2xl">
-            <div class="flex justify-between items-center pb-3 border-b border-slate-800 mb-4">
-                <h2 class="font-bold text-emerald-400 text-sm flex items-center space-x-2">
-                    <i class="fa-solid fa-brain"></i>
-                    <span>Categorized Memory Core</span>
-                </h2>
-                <button onclick="toggleMemories()" class="text-slate-400 hover:text-slate-200 text-sm">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div id="memory-list" class="flex-1 overflow-y-auto space-y-4 text-xs pr-1">
-                <!-- Populated dynamically -->
-            </div>
-
-            <div class="pt-3 border-t border-slate-800 mt-2 flex space-x-2">
-                <button onclick="resetMemories()" class="w-full py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg font-medium transition">
-                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Reset Memory
-                </button>
-            </div>
+        <div id="memory-list" class="memory-list"></div>
+        <div class="drawer-foot">
+            <button type="button" class="reset-btn" id="reset-mem-btn" onclick="requestResetMem()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v16a3 3 0 0 0 3 3h16"></path><polyline points="16 2 12 6 8 2"></polyline><polyline points="8 22 12 18 16 22"></polyline></svg>
+                Reset Memory
+            </button>
         </div>
     </div>
 
     <script>
         let memoriesOpen = false;
+        let audioBars = [];
+        let telemetryTimer = null;
+        let audioCtx = null;
+        let analyser = null;
+        let micStream = null;
+        let listening = false;
+        let resetArmed = false;
+        let activeModelCache = 'llm';
+        let visionTimer = null;
+
+        const ui = new WebUI();
+        ui.on_connect(() => {
+            console.log('[UI] WebSocket connected');
+        });
+        ui.on_message('vision_comment', (data) => {
+            appendMessage(data.text || '', 'kaia', { model: data.model || 'llm' });
+        });
+        ui.on_message('blur', (data) => {
+            appendMessage(data.text || '', 'kael', { model: data.model || 'llm' });
+        });
+
+        // Audio visualizer bars
+        const audioViz = document.getElementById('audio-viz');
+        for (let i = 0; i < 16; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'av-bar';
+            audioViz.appendChild(bar);
+            audioBars.push(bar);
+        }
+
+        async function fetchTelemetry() {
+            try {
+                const res = await fetch('/api/telemetry');
+                const data = await res.json();
+                if (data.status !== 'success') return;
+                document.getElementById('cpu-val').innerText = data.cpu + '%';
+                document.getElementById('mem-val').innerText = data.memory + '%';
+                const llmEl = document.getElementById('llm-status');
+                llmEl.innerText = data.llm_busy ? 'Thinking…' : 'Idle';
+                llmEl.className = 'vital-value pill small ' + (data.llm_busy ? 'warn' : 'ok');
+            } catch (e) {
+                console.error('Telemetry error:', e);
+            }
+        }
+
+        async function fetchVisionFrame() {
+            const img = document.getElementById('cam-img');
+            const empty = document.getElementById('cam-empty');
+            const status = document.getElementById('cam-status');
+
+            // Try direct MJPEG stream first (localhost:4912)
+            img.src = 'http://localhost:4912/stream.mjpg';
+            img.classList.remove('hidden');
+            if (empty) empty.classList.add('hidden');
+            status.innerText = 'Live';
+            status.className = 'pill small ok';
+        }
+
+        function startTelemetry() {
+            fetchTelemetry();
+            telemetryTimer = setTimeout(startTelemetry, 1000);
+        }
+
+        function getActiveModelCached() { return activeModelCache; }
 
         async function fetchMemories() {
             try {
                 const res = await fetch('/api/memories');
                 const data = await res.json();
                 document.getElementById('mem-count').innerText = data.count || 0;
-                
+
                 const listEl = document.getElementById('memory-list');
                 listEl.innerHTML = '';
 
-                for (const [cat, items] of Object.entries(data.memories)) {
-                    if (items.length === 0) continue;
+                const catIcons = {
+                    'personal': 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2',
+                    'routines': 'M12 2v2M12 18v2M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h2m13.73 0H22m-6.27-7.27L19.27 9.27M5.73 18.73l2.83-2.83M12 15l-3-3m9 9-3-3',
+                    'preferences': 'M4 31a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2zM16 31V7a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v24m12-4h.01',
+                    'general': 'M20 12H4'
+                };
+                const catLabels = {
+                    'personal': 'Personal',
+                    'routines': 'Routines',
+                    'preferences': 'Preferences',
+                    'general': 'General'
+                };
+
+                const hasAny = Object.values(data.memories || {}).some(items => items.length > 0);
+
+                const catOrder = ['personal', 'routines', 'preferences', 'general'];
+
+                for (const cat of catOrder) {
+                    const items = (data.memories || {})[cat] || [];
                     const catDiv = document.createElement('div');
-                    catDiv.className = 'bg-slate-950/60 border border-slate-800/80 rounded-xl p-3';
-                    catDiv.innerHTML = `<h3 class="font-semibold text-emerald-300 uppercase tracking-wider text-[11px] mb-2 border-b border-slate-800 pb-1 flex justify-between"><span>${cat}</span><span class="text-slate-500">${items.length}</span></h3>`;
-                    
+                    catDiv.className = 'mem-cat';
+                    const icon = catIcons[cat] || catIcons['general'];
+                    catDiv.innerHTML = `<div class="mem-cat-head"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><span class="mem-cat-title">${catLabels[cat] || cat}</span><span class="mem-cat-count">${items.length}</span></div>`;
                     const ul = document.createElement('ul');
-                    ul.className = 'space-y-1.5';
-                    items.forEach(item => {
+                    ul.className = 'mem-list';
+                    items.forEach((item, idx) => {
+                        const fact = typeof item === 'string' ? item : (item.fact || '');
+                        const ts = typeof item === 'object' ? new Date(item.timestamp * 1000).toLocaleDateString() : '';
                         const li = document.createElement('li');
-                        li.className = 'text-slate-300 bg-slate-900/80 px-2.5 py-1.5 rounded border border-slate-800';
-                        li.innerText = item;
+                        li.className = 'mem-item';
+                        li.innerHTML = `
+                            <div class="mem-item-body"><div class="mem-item-text">${ts ? `[${ts}] ` : ''}${escapeHtml(fact)}</div></div>
+                            <button class="mem-item-del" onclick="deleteMemoryUI('${escapeAttr(cat)}', ${idx})" title="Delete">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        `;
                         ul.appendChild(li);
                     });
                     catDiv.appendChild(ul);
                     listEl.appendChild(catDiv);
                 }
 
-                if (listEl.innerHTML === '') {
-                    listEl.innerHTML = '<div class="text-center text-slate-500 py-8">No memories recorded yet. Chat with KAEL to store facts!</div>';
+                if (!hasAny) {
+                    listEl.innerHTML = `<div class="empty-mem"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path></svg><div>No memories recorded yet. Chat with KAEL to store facts!</div></div>`;
                 }
             } catch (e) {
                 console.error('Failed to load memories:', e);
             }
         }
 
+        function escapeHtml(text) {
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+        function escapeAttr(text) {
+            return String(text).replace(/'/g, "&#39;");
+        }
+
+        async function editMemory(cat, idx, fact) {
+            const newFact = prompt('Edit memory:', fact);
+            if (newFact === null || newFact.trim() === '') return;
+            try {
+                await deleteMemoryAPI(cat, idx);
+                await fetch('/api/memories', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fact: newFact.trim(), category: cat })
+                });
+                fetchMemories();
+            } catch (e) {
+                alert('Failed to edit memory.');
+            }
+        }
+
+        async function deleteMemoryUI(cat, idx) {
+            if (!confirm('Delete this memory?')) return;
+            await deleteMemoryAPI(cat, idx);
+            fetchMemories();
+        }
+
+        async function deleteMemoryAPI(cat, idx) {
+            const res = await fetch('/api/memories');
+            const data = await res.json();
+            const items = (data.memories[cat] || []);
+            const fact = typeof items[idx] === 'string' ? items[idx] : items[idx].fact;
+            await fetch('/api/memories', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fact: fact, category: cat })
+            });
+        }
+
+        function setMicText(t) {
+            const el = document.getElementById('mic-text');
+            if (el) el.innerText = t;
+        }
+
+        async function sendTranscribedText(text) {
+            const inputEl = document.getElementById('user-input');
+            if (inputEl) inputEl.value = text;
+            await sendMessage();
+        }
+
+        async function toggleListening() {
+            const btn = document.getElementById('mic-btn');
+            if (listening) {
+                listening = false;
+                btn.classList.remove('listening');
+                setMicText('Listen');
+                document.getElementById('live-transcript').innerText = 'Click mic to speak';
+                stopAudioViz();
+                return;
+            }
+            listening = true;
+            btn.classList.add('listening');
+            setMicText('Listening...');
+            startAudioViz();
+            try {
+                const res = await fetch('/api/transcribe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ duration: 5, language: 'en' })
+                });
+                const data = await res.json();
+                if (data.status === 'success' && data.text) {
+                    document.getElementById('live-transcript').innerText = data.text;
+                    await sendTranscribedText(data.text);
+                } else {
+                    document.getElementById('live-transcript').innerText = 'Speech not understood.';
+                }
+            } catch (e) {
+                document.getElementById('live-transcript').innerText = 'Mic error.';
+            } finally {
+                listening = false;
+                document.getElementById('mic-btn').classList.remove('listening');
+                setMicText('Listen');
+                stopAudioViz();
+            }
+        }
+
+        function startAudioViz() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+                micStream = stream;
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 64;
+                const source = audioCtx.createMediaStreamSource(stream);
+                source.connect(analyser);
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                function render() {
+                    if (!listening) return;
+                    analyser.getByteFrequencyData(dataArray);
+                    audioBars.forEach((bar, i) => {
+                        const h = Math.max(2, (dataArray[i] || 0) / 255 * 100);
+                        bar.style.height = h + '%';
+                        bar.style.opacity = 0.3 + (h / 200);
+                    });
+                    requestAnimationFrame(render);
+                }
+                render();
+            }).catch(() => {});
+        }
+
+        function stopAudioViz() {
+            audioBars.forEach(bar => { bar.style.height = '2%'; bar.style.opacity = '0.3'; });
+            if (micStream) {
+                micStream.getTracks().forEach(t => t.stop());
+                micStream = null;
+            }
+        }
+
+        async function setActiveModel(model) {
+            try {
+                const res = await fetch('/api/model', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    activeModelCache = data.model;
+                    updateModelButtons(data.model);
+                    updateModelBadge(data.model);
+                } else {
+                    alert(data.message || 'Could not switch model.');
+                }
+            } catch (e) {
+                alert('Could not reach the model service.');
+            }
+        }
+
+        function updateModelButtons(active) {
+            ['llm', 'vlm'].forEach(name => {
+                const btn = document.getElementById(`model-btn-${name}`);
+                if (!btn) return;
+                if (name === active) {
+                    btn.className = 'tgl-btn active';
+                } else {
+                    btn.className = 'tgl-btn';
+                }
+            });
+        }
+
+        function updateModelBadge(model) {
+            const dot = document.getElementById('model-badge-dot');
+            const text = document.getElementById('model-badge-text');
+            const isVLM = model === 'vlm';
+            dot.className = 'chip-dot ' + (isVLM ? 'active' : '');
+            text.innerText = isVLM ? 'Vision (VLM)' : 'Text (LLM)';
+        }
+
+        fetch('/api/model').then(r => r.json()).then(d => {
+            if (d.status === 'success') {
+                activeModelCache = d.model;
+                updateModelButtons(d.model);
+                updateModelBadge(d.model);
+            }
+        }).catch(() => {});
+
         function toggleMemories() {
             memoriesOpen = !memoriesOpen;
             const drawer = document.getElementById('memory-drawer');
+            const backdrop = document.getElementById('memory-backdrop');
             if (memoriesOpen) {
-                drawer.classList.remove('translate-x-full');
+                drawer.classList.add('open');
+                backdrop.classList.add('open');
                 fetchMemories();
             } else {
-                drawer.classList.add('translate-x-full');
+                drawer.classList.remove('open');
+                backdrop.classList.remove('open');
+            }
+            const btn = document.getElementById('mem-btn');
+            if (btn) btn.classList.toggle('active', memoriesOpen);
+        }
+
+        function requestResetMem() {
+            const btn = document.getElementById('reset-mem-btn');
+            if (resetArmed) {
+                resetMemories();
+                resetArmed = false;
+                if (btn) { btn.classList.remove('armed'); btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v16a3 3 0 0 0 3 3h16"></path><polyline points="16 2 12 6 8 2"></polyline><polyline points="8 22 12 18 16 22"></polyline></svg> Reset Memory'; }
+            } else {
+                resetArmed = true;
+                if (btn) {
+                    btn.classList.add('armed');
+                    btn.innerHTML = '<span style="color:#f87171">Confirm Reset</span>';
+                }
+                setTimeout(() => {
+                    resetArmed = false;
+                    if (btn) { btn.classList.remove('armed'); btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v16a3 3 0 0 0 3 3h16"></path><polyline points="16 2 12 6 8 2"></polyline><polyline points="8 22 12 18 16 22"></polyline></svg> Reset Memory'; }
+                }, 3000);
             }
         }
 
         async function resetMemories() {
             if (!confirm("Are you sure you want to wipe Kael's memory core?")) return;
-            await sendMessage("clear memory");
+            await fetch('/api/memories', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fact: '', category: 'general' }) });
+            await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'clear memory' }) });
             toggleMemories();
+            fetchMemories();
         }
 
         function handleKeyPress(e) {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
                 sendMessage();
             }
         }
@@ -143,12 +477,14 @@
             const inputEl = document.getElementById('user-input');
             const msg = inputEl.value.trim();
             if (!msg) return;
-
             inputEl.value = '';
             appendMessage(msg, 'user');
 
-            const typingId = showTypingIndicator();
+            const sendBtn = document.querySelector('.send-btn');
+            if (sendBtn) sendBtn.classList.add('pressed');
+            setTimeout(() => { if (sendBtn) sendBtn.classList.remove('pressed'); }, 120);
 
+            const typingId = showTypingIndicator();
             try {
                 const res = await fetch('/api/chat', {
                     method: 'POST',
@@ -156,35 +492,60 @@
                     body: JSON.stringify({ message: msg })
                 });
                 const data = await res.json();
-                
                 removeTypingIndicator(typingId);
-                appendMessage(data.response, 'Kael');
+                appendMessage(data.response || 'My thoughts are taking a while. Try again?', 'kael', {
+                    action: data.action,
+                    model: data.model,
+                    mood: data.mood
+                });
                 fetchMemories();
             } catch (e) {
                 removeTypingIndicator(typingId);
-                appendMessage("My wires are sparking! Connection error.", 'Kael');
+                appendMessage("My wires are sparking! Connection error.", 'kael');
             }
         }
 
-        function appendMessage(text, sender) {
+        function appendMessage(text, sender, meta = {}) {
             const container = document.getElementById('chat-messages');
             const isUser = sender === 'user';
-            
             const wrapper = document.createElement('div');
-            wrapper.className = `flex items-start space-x-3 ${isUser ? 'flex-rore-reverse space-x-reverse' : ''}`;
-            if (isUser) wrapper.className = "flex items-start space-x-3 flex-row-reverse space-x-reverse";
+            wrapper.className = `msg ${isUser ? 'msg-user' : 'msg-kai'}`;
 
             const avatar = document.createElement('div');
-            avatar.className = `w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0 ${isUser ? 'bg-indigo-500/20 border border-indigo-500/40 text-indigo-400' : 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-400'}`;
-            avatar.innerHTML = `<i class="fa-solid ${isUser ? 'fa-user' : 'fa-robot'}"></i>`;
+            avatar.className = `msg-avatar ${isUser ? 'msg-avatar-user' : 'msg-avatar-kai'}`;
+            avatar.innerHTML = isUser
+                ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>'
+                : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>';
+
+            const col = document.createElement('div');
+            col.className = 'msg-col';
 
             const bubble = document.createElement('div');
-            bubble.className = `p-3.5 rounded-2xl max-w-[80%] text-sm shadow-md ${isUser ? 'bg-indigo-600 text-white rounded-tr-none' : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-tl-none'}`;
+            bubble.className = `msg-bubble ${isUser ? 'msg-bubble-user' : 'msg-bubble-kai'}`;
             bubble.style.whiteSpace = 'pre-wrap';
-            bubble.innerText = text;
+            bubble.textContent = text;
+
+            col.appendChild(bubble);
+
+            if (!isUser && (meta.action || meta.model)) {
+                const log = document.createElement('div');
+                log.className = 'msg-meta';
+                let html = '';
+                if (meta.action === 'LOGGED') {
+                    html += `<span class="meta-tag"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14l3 3v4a2 2 0 0 1-2 2z"></path><polyline points="17 21 14 24 11 21"></polyline><path d="M9 11H7a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2"></path></svg> Logged</span>`;
+                }
+                if (meta.model) {
+                    html += `<span class="meta-tag">${meta.model === 'vlm' ? 'Vision' : 'Text'}</span>`;
+                }
+                if (meta.mood !== undefined) {
+                    html += `<span class="meta-tag">Mood ${meta.mood}</span>`;
+                }
+                log.innerHTML = html;
+                col.appendChild(log);
+            }
 
             wrapper.appendChild(avatar);
-            wrapper.appendChild(bubble);
+            wrapper.appendChild(col);
             container.appendChild(wrapper);
             container.scrollTop = container.scrollHeight;
         }
@@ -192,20 +553,12 @@
         function showTypingIndicator() {
             const container = document.getElementById('chat-messages');
             const id = 'typing-' + Date.now();
-            
             const wrapper = document.createElement('div');
             wrapper.id = id;
-            wrapper.className = 'flex items-start space-x-3';
-
+            wrapper.className = 'msg msg-kai typing-msg';
             wrapper.innerHTML = `
-                <div class="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-sm shrink-0">
-                    <i class="fa-solid fa-robot"></i>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl rounded-tl-none text-sm text-slate-400 shadow-md flex items-center space-x-1.5">
-                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce"></span>
-                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
-                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 0.4s"></span>
-                </div>
+                <div class="msg-avatar msg-avatar-kai"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></div>
+                <div class="msg-col"><div class="msg-bubble msg-bubble-kai typing-bubble"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div></div>
             `;
             container.appendChild(wrapper);
             container.scrollTop = container.scrollHeight;
@@ -217,7 +570,13 @@
             if (el) el.remove();
         }
 
+        // Initialize
         fetchMemories();
+        startTelemetry();
+
+        // Camera frame polling (vision)
+        setInterval(fetchVisionFrame, 1000);
+        fetchVisionFrame();
     </script>
 </body>
 </html>
