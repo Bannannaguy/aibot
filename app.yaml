@@ -7,8 +7,6 @@ bricks:
     model: llamacpp:gemma-3-1b-it-Q4_0
 - arduino:video_object_detection:
     model: yolox-object-detection
-- arduino:vlm:
-    model: llamacpp:Qwen3.5-0.8B-Q4_0-multimodal
 - sunfounder:stt:
     variables:
       STT_LANGUAGE: en
